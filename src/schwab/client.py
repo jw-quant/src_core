@@ -10,7 +10,8 @@ from typing import Optional
 
 import httpx
 
-from src.util.env import getenv_required
+from src.util.env import getenv_required, write_env_key
+from src.util.paths import data_path
 
 _TOKEN_URL  = "https://api.schwabapi.com/v1/oauth/token"
 _QUOTES_URL = "https://api.schwabapi.com/marketdata/v1/quotes"
@@ -21,29 +22,12 @@ _token_cache: dict = {"access_token": None, "expires_at": 0.0}
 
 
 def _get_schwab_dir(data_dir: Optional[Path] = None) -> Path:
-    root = data_dir or Path(os.getenv("DATA_ROOT", str(Path.cwd())))
-    d = Path(root) / "data" / "schwab"
+    if data_dir:
+        d = Path(data_dir) / "data" / "schwab"
+    else:
+        d = data_path("shared", "raw", "schwab")
     d.mkdir(parents=True, exist_ok=True)
     return d
-
-
-def _write_env_key(key: str, value: str) -> None:
-    env_path = Path.cwd() / ".env"
-    if not env_path.exists():
-        env_path.write_text(f"{key}={value}\n", encoding="utf-8")
-        return
-    lines = env_path.read_text(encoding="utf-8").splitlines(keepends=True)
-    found = False
-    new_lines = []
-    for line in lines:
-        if line.strip().startswith(f"{key}="):
-            new_lines.append(f"{key}={value}\n")
-            found = True
-        else:
-            new_lines.append(line)
-    if not found:
-        new_lines.append(f"{key}={value}\n")
-    env_path.write_text("".join(new_lines), encoding="utf-8")
 
 
 def get_access_token() -> str:
@@ -81,7 +65,7 @@ def get_access_token() -> str:
 
     if new_refresh:
         os.environ["SCHWAB_REFRESH_TOKEN"] = new_refresh
-        _write_env_key("SCHWAB_REFRESH_TOKEN", new_refresh)
+        write_env_key("SCHWAB_REFRESH_TOKEN", new_refresh)
 
     _token_cache["access_token"] = access_token
     _token_cache["expires_at"]   = time.time() + expires_in

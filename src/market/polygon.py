@@ -424,10 +424,8 @@ import os as _os
 
 
 def _default_prices_dir() -> Path:
-    root = _os.getenv("DATA_ROOT")
-    if root:
-        return Path(root) / "data" / "prices"
-    return Path("data") / "prices"
+    from src.util.paths import data_path
+    return data_path("shared", "raw", "prices", mkdir=True)
 
 
 def fetch_range(

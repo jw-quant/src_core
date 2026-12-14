@@ -18,6 +18,7 @@ import numpy as np
 import pandas as pd
 
 from src.util.env import getenv_required
+from src.util.paths import data_path
 
 OPTIONS_DEFAULT_INIT_START = "2026-04-15"
 
@@ -34,16 +35,21 @@ MIN_BAR_VOLUME = 10
 
 # ======================== Path Helpers ========================
 
+# data_dir (optional) is a root holding data/prices and data/options — the old layout.
+# Without it: <DATA_ROOT>/shared/raw/prices and <DATA_ROOT>/shared/processed/atm_iv.
+
 def _get_prices_dir(data_dir: Optional[Path] = None) -> Path:
-    root = data_dir or Path(os.getenv("DATA_ROOT", str(Path.cwd())))
-    return Path(root) / "data" / "prices"
+    if data_dir:
+        return Path(data_dir) / "data" / "prices"
+    return data_path("shared", "raw", "prices")
 
 
 def _get_options_dir(data_dir: Optional[Path] = None) -> Path:
-    root = data_dir or Path(os.getenv("DATA_ROOT", str(Path.cwd())))
-    d = Path(root) / "data" / "options"
-    d.mkdir(parents=True, exist_ok=True)
-    return d
+    if data_dir:
+        d = Path(data_dir) / "data" / "options"
+        d.mkdir(parents=True, exist_ok=True)
+        return d
+    return data_path("shared", "processed", "atm_iv", mkdir=True)
 
 
 # ======================== HTTP Helpers ========================
